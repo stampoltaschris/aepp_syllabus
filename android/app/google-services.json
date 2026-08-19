@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "461723909760",
+    "project_id": "panelladikes-syllabus-app",
+    "storage_bucket": "panelladikes-syllabus-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:461723909760:android:bf728b97ea42b76c6df065",
+        "android_client_info": {
+          "package_name": "com.example.aepp_syllabus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCMH5XG3jRn36vtuHGHvHi2tNH6UYIK9BU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
