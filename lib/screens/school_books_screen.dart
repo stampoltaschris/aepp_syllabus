@@ -5,7 +5,6 @@ import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:pdf/pdf.dart';
 
 // Αντικατάστησε το μονοπάτι ανάλογα με τη δομή του project σου:
 import 'add_question_screen.dart';
@@ -37,7 +36,7 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
   PdfScrollDirection _scrollDirection = PdfScrollDirection.vertical;
 
   // Προσωπικοί σελιδοδείκτες χρήστη: { "book1": [{"page": 12, "note": "Ορισμός"}, ...] }
-  Map<String, List<Map<String, dynamic>>> _userBookmarks = {
+  final Map<String, List<Map<String, dynamic>>> _userBookmarks = {
     'book1': [],
     'book2': [],
   };
@@ -186,7 +185,7 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
     }
   }
 
-  // --- 1 & 2. PANEL ΠΕΡΙΕΧΟΜΕΝΩΝ ΚΑΙ ΣΗΜΕΙΩΣΕΩΝ ---
+  // --- PANEL ΠΕΡΙΕΧΟΜΕΝΩΝ ΚΑΙ ΣΗΜΕΙΩΣΕΩΝ ---
   void _showBookmarksDrawer(
     BuildContext context,
     String bookKey,
@@ -413,7 +412,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 6. DYNAMIC LAYOUT: Αν η οθόνη είναι πλατιά (Desktop/Windows > 800px)
     final bool isWideScreen = MediaQuery.of(context).size.width > 800;
 
     return DefaultTabController(
@@ -482,6 +480,7 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
             _buildPdfView(
               bookKey: 'book1',
               assetPath: _book1Asset,
+              bytes: _book1Bytes,
               controller: _pdfViewerController1,
               searchResult: _searchResult1,
               onSearchResultChanged: (res) =>
@@ -492,6 +491,7 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
             _buildPdfView(
               bookKey: 'book2',
               assetPath: _book2Asset,
+              bytes: _book2Bytes,
               controller: _pdfViewerController2,
               searchResult: _searchResult2,
               onSearchResultChanged: (res) =>
@@ -508,27 +508,39 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
   Widget _buildPdfView({
     required String bookKey,
     required String assetPath,
+    required Uint8List? bytes,
     required PdfViewerController controller,
     required PdfTextSearchResult searchResult,
     required Function(PdfTextSearchResult) onSearchResultChanged,
     required String bookTitle,
     required bool isWideScreen,
   }) {
+    if (bytes == null) {
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
+    }
+
     Widget pdfWidget = SfPdfViewer.memory(
-      _book1Bytes ?? Uint8List(0),
+      bytes,
       controller: controller,
       scrollDirection: _scrollDirection,
 
-      // 6. Προσαρμογή διάταξης για ευρείες οθόνες (Windows/Desktop)
-      pageLayoutMode: isWideScreen
-          ? PdfPageLayoutMode.single
-          : PdfPageLayoutMode.continuous,
+      // Προσαρμογή διάταξης για προβολή στο πλήρες πλάτος
+      pageLayoutMode: PdfPageLayoutMode.continuous,
+      initialZoomLevel: 1.5,
+      enableDoubleTapZooming: true,
       enableTextSelection: true,
       canShowScrollHead: true,
       canShowScrollStatus: true,
       canShowPaginationDialog: true,
 
-      // 4. ΜΕΤΑΦΟΡΑ ΕΠΙΛΕΓΜΕΝΟΥ ΚΕΙΜΕΝΟΥ ΣΤΗ ΔΗΜΙΟΥΡΓΙΑ ΕΡΩΤΗΣΗΣ
+      // Αυτόματος υπολογισμός για fit-to-width μόλις φορτώσει το έγγραφο
+      onDocumentLoaded: (PdfDocumentLoadedDetails details) {
+        controller.zoomLevel = 1.0;
+      },
+
+      // ΜΕΤΑΦΟΡΑ ΕΠΙΛΕΓΜΕΝΟΥ ΚΕΙΜΕΝΟΥ ΣΤΗ ΔΗΜΙΟΥΡΓΙΑ ΕΡΩΤΗΣΗΣ
       onTextSelectionChanged: (PdfTextSelectionChangedDetails details) {
         if (details.selectedText != null &&
             details.selectedText!.trim().isNotEmpty) {
@@ -608,7 +620,7 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
                 ),
               ),
 
-              // 1 & 2. Κουμπί Προσωπικών Σελιδοδεικτών
+              // Κουμπί Προσωπικών Σελιδοδεικτών
               IconButton(
                 icon: const Icon(Icons.collections_bookmark,
                     size: 22, color: Color(0xFF0284C7)),
@@ -637,14 +649,14 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
                 onPressed: () => _showJumpToPageDialog(controller),
               ),
 
-              // 5. Κοινοποίηση PDF
+              // Κοινοποίηση PDF
               IconButton(
                 icon: const Icon(Icons.share, size: 22, color: Colors.green),
                 tooltip: 'Κοινοποίηση PDF',
                 onPressed: () => _printOrSharePdf(assetPath, isShare: true),
               ),
 
-              // 5. Εκτύπωση PDF
+              // Εκτύπωση PDF
               IconButton(
                 icon: const Icon(Icons.print, size: 22, color: Colors.purple),
                 tooltip: 'Εκτύπωση',
@@ -655,17 +667,28 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
               IconButton(
                 icon: const Icon(Icons.zoom_in, size: 22),
                 tooltip: 'Μεγέθυνση',
-                onPressed: () => controller.zoomLevel += 0.25,
+                onPressed: () {
+                  setState(() {
+                    controller.zoomLevel = controller.zoomLevel + 0.5;
+                  });
+                },
               ),
 
               // Zoom Out
               IconButton(
                 icon: const Icon(Icons.zoom_out, size: 22),
                 tooltip: 'Σμίκρυνση',
-                onPressed: () => controller.zoomLevel =
-                    (controller.zoomLevel > 1.0)
-                        ? controller.zoomLevel - 0.25
-                        : 1.0,
+                onPressed: () {
+                  setState(() {
+                    // Αν το zoom είναι πάνω από 1.25 το μειώνουμε,
+                    // αλλιώς το επαναφέρουμε στο 1.0
+                    if (controller.zoomLevel > 1.25) {
+                      controller.zoomLevel -= 0.5;
+                    } else {
+                      controller.zoomLevel = 1.0;
+                    }
+                  });
+                },
               ),
             ],
           ),

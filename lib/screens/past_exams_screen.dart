@@ -1,3 +1,5 @@
+//19-08-2026 δουλεύει σωστά η τράπεζα θεμάτων με δυνατότητα προσθήκης και διαγραφής PDF από το Firestore
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
@@ -13,6 +15,7 @@ class PastExamsScreen extends StatefulWidget {
 class _PastExamsScreenState extends State<PastExamsScreen> {
   int selectedYear = DateTime.now().year;
   String selectedCategory = 'Ημερήσια';
+  bool _showPdf = false; // Ελέγχει αν ο χρήστης πάτησε "Προβολή"
 
   final List<String> defaultCategories = [
     'Ημερήσια',
@@ -67,6 +70,10 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
           .collection('past_exams')
           .doc(docId)
           .delete();
+
+      setState(() {
+        _showPdf = false;
+      });
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -216,6 +223,8 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                     setState(() {
                       selectedYear = uploadYear;
                       selectedCategory = uploadCategory;
+                      _showPdf =
+                          false; // Επαναφορά ώστε ο χρήστης να πατήσει προβολή
                     });
                   });
 
@@ -259,6 +268,7 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
       ),
       body: Column(
         children: [
+          // PANEL ΕΠΙΛΟΓΗΣ
           Container(
             padding: const EdgeInsets.all(12.0),
             color: const Color(0xFFF1F5F9),
@@ -290,7 +300,11 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                                 .toList(),
                             onChanged: (val) {
                               if (val != null) {
-                                setState(() => selectedYear = val);
+                                setState(() {
+                                  selectedYear = val;
+                                  _showPdf =
+                                      false; // Κρύβει το PDF όταν αλλάζει έτος
+                                });
                               }
                             },
                           ),
@@ -329,7 +343,11 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                                 .toList(),
                             onChanged: (val) {
                               if (val != null) {
-                                setState(() => selectedCategory = val);
+                                setState(() {
+                                  selectedCategory = val;
+                                  _showPdf =
+                                      false; // Κρύβει το PDF όταν αλλάζει πηγή
+                                });
                               }
                             },
                           ),
@@ -341,6 +359,8 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
               ],
             ),
           ),
+
+          // ΠΕΡΙΟΧΗ ΕΛΕΓΧΟΥ & ΠΡΟΒΟΛΗΣ
           Expanded(
             child: StreamBuilder<DocumentSnapshot>(
               key: ValueKey(docId),
@@ -353,6 +373,7 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                   return const Center(child: CircularProgressIndicator());
                 }
 
+                // ΠΕΡΙΠΤΩΣΗ 1: ΔΕΝ ΥΠΑΡΧΕΙ ΕΓΓΡΑΦΗ ΣΤΗ ΒΑΣΗ
                 if (!snapshot.hasData || !snapshot.data!.exists) {
                   return Center(
                     child: Column(
@@ -368,8 +389,12 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                         ),
                         const SizedBox(height: 12),
                         ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            foregroundColor: Colors.white,
+                          ),
                           onPressed: _addDriveLinkDialog,
-                          icon: const Icon(Icons.link),
+                          icon: const Icon(Icons.add_link),
                           label: const Text('Προσθήκη Link τώρα'),
                         ),
                       ],
@@ -385,9 +410,61 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                       child: Text('Μη έγκυρο URL αρχείου PDF.'));
                 }
 
+                // ΠΕΡΙΠΤΩΣΗ 2: ΥΠΑΡΧΕΙ LINK ΑΛΛΑ Ο ΧΡΗΣΤΗΣ ΔΕΝ ΠΑΤΗΣΕ ΑΚΟΜΑ "ΠΡΟΒΟΛΗ"
+                if (!_showPdf) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.check_circle_outline,
+                            size: 70, color: Colors.green),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Υπάρχει διαθέσιμο θέμα για: $selectedCategory ($selectedYear)',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w500),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF0284C7),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 20, vertical: 12),
+                              ),
+                              icon: const Icon(Icons.picture_as_pdf),
+                              label: const Text(
+                                'Προβολή Θεμάτων',
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _showPdf = true;
+                                });
+                              },
+                            ),
+                            const SizedBox(width: 12),
+                            IconButton(
+                              icon: const Icon(Icons.delete_forever,
+                                  color: Colors.red, size: 28),
+                              tooltip: 'Διαγραφή αυτού του PDF',
+                              onPressed: () => _deleteExamPdf(docId),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                // ΠΕΡΙΠΤΩΣΗ 3: Ο ΧΡΗΣΤΗΣ ΠΑΤΗΣΕ "ΠΡΟΒΟΛΗ" -> ΕΜΦΑΝΙΖΕΤΑΙ ΤΟ PDF
                 return Column(
                   children: [
-                    // Μπάρα πληροφοριών & διαγραφής PDF
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 6),
@@ -405,6 +482,15 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                                   fontSize: 13,
                                   color: Colors.redAccent),
                             ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close, color: Colors.grey),
+                            tooltip: 'Απόκρυψη PDF',
+                            onPressed: () {
+                              setState(() {
+                                _showPdf = false;
+                              });
+                            },
                           ),
                           IconButton(
                             icon: const Icon(Icons.delete_forever,
