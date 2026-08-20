@@ -17,6 +17,7 @@ class MainDashboardScreen extends StatelessWidget {
         centerTitle: true,
       ),
       body: Container(
+        //εδώ ξεκινάνε οι αλλαγές για το background
         color: const Color(0xFFF8FAFC),
         padding: const EdgeInsets.all(24.0),
         child: Column(

@@ -183,6 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // ---------------------------------------------------
             IconButton(
               icon: const Icon(Icons.list_alt, color: Colors.white, size: 26),
+              tooltip: 'All Questions',
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -192,6 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             IconButton(
               icon: const Icon(Icons.add_box, color: Colors.white, size: 26),
+              tooltip: 'Add Question',
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
