@@ -34,16 +34,95 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
     localSubTasks = Map<String, dynamic>.from(widget.subTasks);
   }
 
+  // Helper συνάρτηση για να ελέγχουμε αν ένα task είναι ολοκληρωμένο
+  bool _isTaskCompleted(dynamic taskData) {
+    if (taskData is bool) return taskData;
+    if (taskData is Map) return taskData['completed'] ?? false;
+    return false;
+  }
+
+  // Helper συνάρτηση για ανάκτηση της ημερομηνίας/ώρας
+  String? _getTaskCompletedAt(dynamic taskData) {
+    if (taskData is Map && taskData['completedAt'] != null) {
+      DateTime dt = DateTime.parse(taskData['completedAt']);
+      String day = dt.day.toString().padLeft(2, '0');
+      String month = dt.month.toString().padLeft(2, '0');
+      String year = dt.year.toString();
+      String hour = dt.hour.toString().padLeft(2, '0');
+      String minute = dt.minute.toString().padLeft(2, '0');
+      return '$day/$month/$year στις $hour:$minute';
+    }
+    return null;
+  }
+
+  // Παράθυρο επιβεβαίωσης κατά το ξε-τσέκαρισμα
+  Future<bool> _showUncheckConfirmationDialog() async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: const Text('Επιβεβαίωση'),
+              content: const Text(
+                'Είστε σίγουροι ότι θέλετε να ακυρώσετε τη διδασκαλία αυτής της ενότητας;',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Ακύρωση'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Ναι, ακύρωση'),
+                ),
+              ],
+            );
+          },
+        ) ??
+        false;
+  }
+
   Future<void> _markAllAsCompleted() async {
-    setState(() => localSubTasks.updateAll((key, value) => true));
+    final now = DateTime.now().toIso8601String();
+    setState(() {
+      localSubTasks.forEach((key, value) {
+        localSubTasks[key] = {
+          'completed': true,
+          'completedAt': now,
+        };
+      });
+    });
     await FirebaseFirestore.instance
         .collection('chapters')
         .doc(widget.docId)
         .update({'subTasks': localSubTasks});
   }
 
-  void _updateTask(String key, bool value) async {
-    setState(() => localSubTasks[key] = value);
+  void _updateTask(String key, bool newValue) async {
+    if (!newValue) {
+      // Αν πάει να ξε-τσεκάρει -> Ζητάμε επιβεβαίωση
+      bool confirmed = await _showUncheckConfirmationDialog();
+      if (!confirmed) return; // Αν πατήσει Ακύρωση, δεν κάνουμε τίποτα
+
+      setState(() {
+        localSubTasks[key] = {
+          'completed': false,
+          'completedAt': null,
+        };
+      });
+    } else {
+      // Αν τσεκάρει -> Καταγράφουμε τρέχουσα ημερομηνία/ώρα
+      setState(() {
+        localSubTasks[key] = {
+          'completed': true,
+          'completedAt': DateTime.now().toIso8601String(),
+        };
+      });
+    }
+
     await FirebaseFirestore.instance
         .collection('chapters')
         .doc(widget.docId)
@@ -113,12 +192,15 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
                 const SizedBox(height: 12),
                 ...localSubTasks.keys.map(
                   (key) {
-                    // Έλεγχος αν είναι υποενότητα 3ου επιπέδου (π.χ. 2.4.1)
                     final bool isSubItem = _subItemRegex.hasMatch(key.trim());
+                    final taskData = localSubTasks[key];
+                    final bool isCompleted = _isTaskCompleted(taskData);
+                    final String? completedAtText =
+                        _getTaskCompletedAt(taskData);
 
                     return Padding(
                       padding: EdgeInsets.only(
-                        left: isSubItem ? 24.0 : 0.0, // Εσοχή δεξιά
+                        left: isSubItem ? 24.0 : 0.0,
                       ),
                       child: Card(
                         color:
@@ -141,9 +223,22 @@ class _ChapterDetailsScreenState extends State<ChapterDetailsScreen> {
                               color: isSubItem
                                   ? Colors.black87
                                   : const Color(0xFF0F172A),
+                              decoration: isCompleted
+                                  ? TextDecoration.lineThrough
+                                  : TextDecoration.none,
                             ),
                           ),
-                          value: localSubTasks[key],
+                          subtitle: isCompleted && completedAtText != null
+                              ? Text(
+                                  'Διδάχθηκε: $completedAtText',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                )
+                              : null,
+                          value: isCompleted,
                           activeColor: const Color(0xFF0284C7),
                           dense: isSubItem,
                           onChanged: (val) => _updateTask(key, val!),

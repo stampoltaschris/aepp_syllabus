@@ -37,4 +37,6 @@ flutter:
     - .env
     - assets/pdfs/AEPP.pdf
     - assets/pdfs/SYMPLIROMATIKO.pdf
-    
+    - assets/pdfs/odigies_didaskalias.pdf
+    - assets/pdfs/ili_2026_27.pdf
+    - assets/pdfs/    

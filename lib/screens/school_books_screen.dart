@@ -6,11 +6,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
-// Αντικατάστησε το μονοπάτι ανάλογα με τη δομή του project σου:
 import 'add_question_screen.dart';
 
 class SchoolBooksScreen extends StatefulWidget {
-  const SchoolBooksScreen({super.key});
+  final String? pdfPath;
+  final String? title;
+
+  const SchoolBooksScreen({
+    super.key,
+    this.pdfPath,
+    this.title,
+  });
 
   @override
   State<SchoolBooksScreen> createState() => _SchoolBooksScreenState();
@@ -22,12 +28,16 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
 
   late PdfViewerController _pdfViewerController1;
   late PdfViewerController _pdfViewerController2;
+  late PdfViewerController _customPdfViewerController;
 
   PdfTextSearchResult _searchResult1 = PdfTextSearchResult();
   PdfTextSearchResult _searchResult2 = PdfTextSearchResult();
+  PdfTextSearchResult _customSearchResult = PdfTextSearchResult();
 
   Uint8List? _book1Bytes;
   Uint8List? _book2Bytes;
+  Uint8List? _customBytes;
+
   final TextEditingController _searchTextController = TextEditingController();
   final TextEditingController _pageJumpController = TextEditingController();
   final TextEditingController _bookmarkNoteController = TextEditingController();
@@ -35,10 +45,10 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
   bool _isDarkMode = false;
   PdfScrollDirection _scrollDirection = PdfScrollDirection.vertical;
 
-  // Προσωπικοί σελιδοδείκτες χρήστη: { "book1": [{"page": 12, "note": "Ορισμός"}, ...] }
   final Map<String, List<Map<String, dynamic>>> _userBookmarks = {
     'book1': [],
     'book2': [],
+    'custom': [],
   };
 
   @override
@@ -46,35 +56,43 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
     super.initState();
     _pdfViewerController1 = PdfViewerController();
     _pdfViewerController2 = PdfViewerController();
+    _customPdfViewerController = PdfViewerController();
     _loadUserBookmarks();
-    // Προ-φόρτωση των αρχείων στη μνήμη παράλληλα
     _preloadPdfs();
   }
 
   Future<void> _preloadPdfs() async {
-    final b1 = await rootBundle.load(_book1Asset);
-    final b2 = await rootBundle.load(_book2Asset);
-    setState(() {
-      _book1Bytes = b1.buffer.asUint8List();
-      _book2Bytes = b2.buffer.asUint8List();
-    });
+    if (widget.pdfPath != null) {
+      final custom = await rootBundle.load(widget.pdfPath!);
+      setState(() {
+        _customBytes = custom.buffer.asUint8List();
+      });
+    } else {
+      final b1 = await rootBundle.load(_book1Asset);
+      final b2 = await rootBundle.load(_book2Asset);
+      setState(() {
+        _book1Bytes = b1.buffer.asUint8List();
+        _book2Bytes = b2.buffer.asUint8List();
+      });
+    }
   }
 
   @override
   void dispose() {
     _pdfViewerController1.dispose();
     _pdfViewerController2.dispose();
+    _customPdfViewerController.dispose();
     _searchTextController.dispose();
     _pageJumpController.dispose();
     _bookmarkNoteController.dispose();
     super.dispose();
   }
 
-  // --- 2. ΔΙΑΧΕΙΡΙΣΗ ΠΡΟΣΩΠΙΚΩΝ ΣΕΛΙΔΟΔΕΙΚΤΩΝ ---
   Future<void> _loadUserBookmarks() async {
     final prefs = await SharedPreferences.getInstance();
     final String? b1Json = prefs.getString('user_bookmarks_book1');
     final String? b2Json = prefs.getString('user_bookmarks_book2');
+    final String? customJson = prefs.getString('user_bookmarks_custom');
 
     setState(() {
       if (b1Json != null) {
@@ -84,6 +102,10 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
       if (b2Json != null) {
         _userBookmarks['book2'] =
             List<Map<String, dynamic>>.from(jsonDecode(b2Json));
+      }
+      if (customJson != null) {
+        _userBookmarks['custom'] =
+            List<Map<String, dynamic>>.from(jsonDecode(customJson));
       }
     });
   }
@@ -156,7 +178,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
     );
   }
 
-  // --- 4. ΕΚΤΥΠΩΣΗ & ΚΟΙΝΟΠΟΙΗΣΗ ---
   Future<void> _printOrSharePdf(String assetPath,
       {required bool isShare}) async {
     try {
@@ -167,9 +188,9 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
         await Share.shareXFiles(
           [
             XFile.fromData(pdfData,
-                mimeType: 'application/pdf', name: 'Book.pdf')
+                mimeType: 'application/pdf', name: 'Document.pdf')
           ],
-          text: 'Σχολικό Βιβλίο ΑΕΠΠ',
+          text: widget.title ?? 'Έγγραφο PDF',
         );
       } else {
         await Printing.layoutPdf(
@@ -185,7 +206,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
     }
   }
 
-  // --- PANEL ΠΕΡΙΕΧΟΜΕΝΩΝ ΚΑΙ ΣΗΜΕΙΩΣΕΩΝ ---
   void _showBookmarksDrawer(
     BuildContext context,
     String bookKey,
@@ -286,7 +306,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
     );
   }
 
-  // --- ΔΙΑΛΟΓΟΣ ΜΕΤΑΒΑΣΗΣ ΣΕ ΣΕΛΙΔΑ ---
   void _showJumpToPageDialog(PdfViewerController controller) {
     _pageJumpController.clear();
     showDialog(
@@ -326,7 +345,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
     );
   }
 
-  // --- ΔΙΑΛΟΓΟΣ ΑΝΑΖΗΤΗΣΗΣ ΚΕΙΜΕΝΟΥ ---
   void _showSearchDialog(
     PdfViewerController controller,
     PdfTextSearchResult searchResult,
@@ -414,6 +432,34 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
   Widget build(BuildContext context) {
     final bool isWideScreen = MediaQuery.of(context).size.width > 800;
 
+    // Αν έχει δοθεί συγκεκριμένο pdfPath (π.χ. Οδηγίες Διδασκαλίας)
+    if (widget.pdfPath != null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(
+            widget.title ?? 'Προβολή PDF 📖',
+            style: const TextStyle(
+                fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+          backgroundColor: const Color(0xFF0F172A),
+          iconTheme: const IconThemeData(color: Colors.white),
+          actions: _buildAppBarActions(),
+        ),
+        body: _buildPdfView(
+          bookKey: 'custom',
+          assetPath: widget.pdfPath!,
+          bytes: _customBytes,
+          controller: _customPdfViewerController,
+          searchResult: _customSearchResult,
+          onSearchResultChanged: (res) =>
+              setState(() => _customSearchResult = res),
+          bookTitle: widget.title ?? 'Έγγραφο PDF',
+          isWideScreen: isWideScreen,
+        ),
+      );
+    }
+
+    // Προεπιλεγμένη προβολή σχολικών βιβλίων με Tabs
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -424,44 +470,7 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
           ),
           backgroundColor: const Color(0xFF0F172A),
           iconTheme: const IconThemeData(color: Colors.white),
-          actions: [
-            // Dark Mode
-            IconButton(
-              icon: Icon(
-                _isDarkMode ? Icons.light_mode : Icons.dark_mode,
-                color: Colors.amber,
-              ),
-              tooltip:
-                  _isDarkMode ? 'Φωτεινή λειτουργία' : 'Σκοτεινή λειτουργία',
-              onPressed: () => setState(() => _isDarkMode = !_isDarkMode),
-            ),
-            // Scroll Direction Toggle
-            IconButton(
-              icon: Icon(
-                _scrollDirection == PdfScrollDirection.vertical
-                    ? Icons.swap_horiz
-                    : Icons.swap_vert,
-                color: Colors.white,
-              ),
-              tooltip: _scrollDirection == PdfScrollDirection.vertical
-                  ? 'Οριζόντια κύλιση (Βιβλίο)'
-                  : 'Κατακόρυφη κύλιση',
-              onPressed: () {
-                setState(() {
-                  _scrollDirection =
-                      _scrollDirection == PdfScrollDirection.vertical
-                          ? PdfScrollDirection.horizontal
-                          : PdfScrollDirection.vertical;
-                });
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.home, color: Colors.white),
-              tooltip: 'Αρχική Οθόνη',
-              onPressed: () =>
-                  Navigator.popUntil(context, (route) => route.isFirst),
-            ),
-          ],
+          actions: _buildAppBarActions(),
           bottom: const TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white60,
@@ -505,6 +514,42 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
     );
   }
 
+  List<Widget> _buildAppBarActions() {
+    return [
+      IconButton(
+        icon: Icon(
+          _isDarkMode ? Icons.light_mode : Icons.dark_mode,
+          color: Colors.amber,
+        ),
+        tooltip: _isDarkMode ? 'Φωτεινή λειτουργία' : 'Σκοτεινή λειτουργία',
+        onPressed: () => setState(() => _isDarkMode = !_isDarkMode),
+      ),
+      IconButton(
+        icon: Icon(
+          _scrollDirection == PdfScrollDirection.vertical
+              ? Icons.swap_horiz
+              : Icons.swap_vert,
+          color: Colors.white,
+        ),
+        tooltip: _scrollDirection == PdfScrollDirection.vertical
+            ? 'Οριζόντια κύλιση (Βιβλίο)'
+            : 'Κατακόρυφη κύλιση',
+        onPressed: () {
+          setState(() {
+            _scrollDirection = _scrollDirection == PdfScrollDirection.vertical
+                ? PdfScrollDirection.horizontal
+                : PdfScrollDirection.vertical;
+          });
+        },
+      ),
+      IconButton(
+        icon: const Icon(Icons.home, color: Colors.white),
+        tooltip: 'Αρχική Οθόνη',
+        onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
+      ),
+    ];
+  }
+
   Widget _buildPdfView({
     required String bookKey,
     required String assetPath,
@@ -525,8 +570,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
       bytes,
       controller: controller,
       scrollDirection: _scrollDirection,
-
-      // Προσαρμογή διάταξης για προβολή στο πλήρες πλάτος
       pageLayoutMode: PdfPageLayoutMode.continuous,
       initialZoomLevel: 1.5,
       enableDoubleTapZooming: true,
@@ -534,13 +577,9 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
       canShowScrollHead: true,
       canShowScrollStatus: true,
       canShowPaginationDialog: true,
-
-      // Αυτόματος υπολογισμός για fit-to-width μόλις φορτώσει το έγγραφο
       onDocumentLoaded: (PdfDocumentLoadedDetails details) {
         controller.zoomLevel = 1.0;
       },
-
-      // ΜΕΤΑΦΟΡΑ ΕΠΙΛΕΓΜΕΝΟΥ ΚΕΙΜΕΝΟΥ ΣΤΗ ΔΗΜΙΟΥΡΓΙΑ ΕΡΩΤΗΣΗΣ
       onTextSelectionChanged: (PdfTextSelectionChangedDetails details) {
         if (details.selectedText != null &&
             details.selectedText!.trim().isNotEmpty) {
@@ -600,7 +639,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
 
     return Column(
       children: [
-        // FULL TOOLBAR
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           color: const Color(0xFFF1F5F9),
@@ -619,8 +657,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-
-              // Κουμπί Προσωπικών Σελιδοδεικτών
               IconButton(
                 icon: const Icon(Icons.collections_bookmark,
                     size: 22, color: Color(0xFF0284C7)),
@@ -628,8 +664,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
                 onPressed: () =>
                     _showBookmarksDrawer(context, bookKey, controller),
               ),
-
-              // Κουμπί Αναζήτησης
               IconButton(
                 icon: const Icon(Icons.search,
                     size: 22, color: Color(0xFF0284C7)),
@@ -640,30 +674,22 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
                   onSearchResultChanged,
                 ),
               ),
-
-              // Κουμπί Μετάβασης σε Σελίδα
               IconButton(
                 icon: const Icon(Icons.find_in_page,
                     size: 22, color: Color(0xFF0284C7)),
                 tooltip: 'Μετάβαση σε σελίδα',
                 onPressed: () => _showJumpToPageDialog(controller),
               ),
-
-              // Κοινοποίηση PDF
               IconButton(
                 icon: const Icon(Icons.share, size: 22, color: Colors.green),
                 tooltip: 'Κοινοποίηση PDF',
                 onPressed: () => _printOrSharePdf(assetPath, isShare: true),
               ),
-
-              // Εκτύπωση PDF
               IconButton(
                 icon: const Icon(Icons.print, size: 22, color: Colors.purple),
                 tooltip: 'Εκτύπωση',
                 onPressed: () => _printOrSharePdf(assetPath, isShare: false),
               ),
-
-              // Zoom In
               IconButton(
                 icon: const Icon(Icons.zoom_in, size: 22),
                 tooltip: 'Μεγέθυνση',
@@ -673,15 +699,11 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
                   });
                 },
               ),
-
-              // Zoom Out
               IconButton(
                 icon: const Icon(Icons.zoom_out, size: 22),
                 tooltip: 'Σμίκρυνση',
                 onPressed: () {
                   setState(() {
-                    // Αν το zoom είναι πάνω από 1.25 το μειώνουμε,
-                    // αλλιώς το επαναφέρουμε στο 1.0
                     if (controller.zoomLevel > 1.25) {
                       controller.zoomLevel -= 0.5;
                     } else {
@@ -693,7 +715,6 @@ class _SchoolBooksScreenState extends State<SchoolBooksScreen> {
             ],
           ),
         ),
-
         Expanded(child: pdfWidget),
       ],
     );

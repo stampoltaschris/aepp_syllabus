@@ -1,3 +1,4 @@
+// === FILE: lib/screens/home_screen.dart ===
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'chapter_details_screen.dart';
@@ -5,6 +6,7 @@ import 'all_questions_screen.dart';
 import 'add_question_screen.dart';
 import 'generate_test_screen.dart';
 import 'past_exams_screen.dart';
+import 'syllabus_selection_screen.dart';
 import 'main_dashboard_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -166,8 +168,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           backgroundColor: const Color(0xFF0F172A),
           centerTitle: true,
+          // 1. Κάνει το βέλος επιστροφής (Back button) λευκό και ορατό
+          iconTheme: const IconThemeData(color: Colors.white),
           actions: [
-            // --- ΝΕΟ ΚΟΥΜΠΙ ΓΙΑ ΜΕΤΑΒΑΣΗ ΣΤΟ MAIN DASHBOARD ---
+            // 2. ΕΠΑΝΑΦΟΡΑ ΚΟΥΜΠΙΟΥ MAIN DASHBOARD
             IconButton(
               icon: const Icon(Icons.dashboard, color: Colors.white, size: 26),
               tooltip: 'Main Dashboard',
@@ -180,7 +184,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
-            // ---------------------------------------------------
             IconButton(
               icon: const Icon(Icons.list_alt, color: Colors.white, size: 26),
               tooltip: 'All Questions',
@@ -202,13 +205,25 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             IconButton(
+              icon: const Icon(Icons.menu_book_rounded,
+                  color: Color(0xFF2DD4BF), size: 26),
+              tooltip: 'Ύλη & Οδηγίες',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SyllabusSelectionScreen(),
+                ),
+              ),
+            ),
+            IconButton(
               icon: const Icon(Icons.picture_as_pdf,
                   color: Colors.amber, size: 26),
               tooltip: 'Τράπεζα Παλαιών Θεμάτων (PDF)',
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => const PastExamsScreen()),
+                  builder: (context) => const PastExamsScreen(),
+                ),
               ),
             ),
           ],
