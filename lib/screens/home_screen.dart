@@ -8,6 +8,7 @@ import 'generate_test_screen.dart';
 import 'past_exams_screen.dart';
 import 'syllabus_selection_screen.dart';
 import 'main_dashboard_screen.dart';
+import '../widgets/glass_container.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -27,11 +28,16 @@ class _HomeScreenState extends State<HomeScreen> {
     }).toList();
 
     if (filteredDocs.isEmpty) {
-      return const Center(child: Text('Δεν βρέθηκαν κεφάλαια στη βάση.'));
+      return const Center(
+        child: Text(
+          'Δεν βρέθηκαν κεφάλαια στη βάση.',
+          style: TextStyle(color: Colors.white70),
+        ),
+      );
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
       itemCount: filteredDocs.length,
       itemBuilder: (context, index) {
         final String docId = filteredDocs[index].id;
@@ -51,10 +57,14 @@ class _HomeScreenState extends State<HomeScreen> {
         double progress = totalTasks > 0 ? completedTasks / totalTasks : 0.0;
         int progressPercent = (progress * 100).round();
 
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        return GlassContainer(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: EdgeInsets.zero,
+          opacity: 0.1,
+          blur: 12,
+          borderRadius: BorderRadius.circular(16),
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             onTap: () {
               Navigator.push(
                 context,
@@ -78,19 +88,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       CircleAvatar(
                         backgroundColor: progress == 1.0
-                            ? Colors.green.withValues(alpha: 0.1)
+                            ? Colors.green.withOpacity(0.2)
                             : (showBook2
-                                ? const Color(
-                                    0xFF0284C7,
-                                  ).withValues(alpha: 0.1)
-                                : const Color(0xFFF1F5F9)),
+                                ? const Color(0xFF38BDF8).withOpacity(0.2)
+                                : Colors.white.withOpacity(0.15)),
                         child: Icon(
                           progress == 1.0 ? Icons.done_all : Icons.menu_book,
                           color: progress == 1.0
-                              ? Colors.green
+                              ? Colors.greenAccent
                               : (showBook2
-                                  ? const Color(0xFF0284C7)
-                                  : const Color(0xFF0F172A)),
+                                  ? const Color(0xFF38BDF8)
+                                  : Colors.white),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -105,11 +113,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
+                                color: Colors.white,
                               ),
                             ),
                             Text(
                               title,
-                              style: const TextStyle(color: Colors.black54),
+                              style: const TextStyle(color: Colors.white70),
                             ),
                           ],
                         ),
@@ -121,9 +130,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
+                              color: Colors.black87,
                             ),
                           ),
-                          backgroundColor: Colors.amber.withValues(alpha: 0.2),
+                          backgroundColor: Colors.amber.shade300,
                           padding: EdgeInsets.zero,
                           visualDensity: VisualDensity.compact,
                         ),
@@ -132,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         '$progressPercent%',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0284C7),
+                          color: Color(0xFF38BDF8),
                         ),
                       ),
                     ],
@@ -140,10 +150,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 12),
                   LinearProgressIndicator(
                     value: progress,
-                    backgroundColor: Colors.grey[200],
+                    backgroundColor: Colors.white12,
                     color: progress == 1.0
-                        ? Colors.green
-                        : const Color(0xFF0284C7),
+                        ? Colors.greenAccent
+                        : const Color(0xFF38BDF8),
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -161,17 +171,17 @@ class _HomeScreenState extends State<HomeScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
+        extendBodyBehindAppBar: true,
         appBar: AppBar(
           title: const Text(
             'ΑΕΠΠ Syllabus 📚',
             style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
           ),
-          backgroundColor: const Color(0xFF0F172A),
+          backgroundColor: Colors.transparent,
           centerTitle: true,
-          // 1. Κάνει το βέλος επιστροφής (Back button) λευκό και ορατό
+          elevation: 0,
           iconTheme: const IconThemeData(color: Colors.white),
           actions: [
-            // 2. ΕΠΑΝΑΦΟΡΑ ΚΟΥΜΠΙΟΥ MAIN DASHBOARD
             IconButton(
               icon: const Icon(Icons.dashboard, color: Colors.white, size: 26),
               tooltip: 'Main Dashboard',
@@ -229,39 +239,60 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
           bottom: const TabBar(
             labelColor: Colors.white,
-            unselectedLabelColor: Colors.white60,
-            indicatorColor: Color(0xFF0284C7),
+            unselectedLabelColor: Colors.white54,
+            indicatorColor: Color(0xFF38BDF8),
+            indicatorWeight: 3,
             tabs: [
               Tab(
-                  text:
-                      'Βιβλίο 1 (Ανάπτυξη Εφαρμογών σε Προγραμματιστικό Περιβάλλον)',
-                  icon: Icon(Icons.looks_one)),
+                text: 'Βιβλίο 1 (ΑΕΠΠ)',
+                icon: Icon(Icons.looks_one),
+              ),
               Tab(
-                  text: 'Βιβλίο 2 (Πληροφορική Συμπληρωματικό Τεύχος)',
-                  icon: Icon(Icons.looks_two)),
+                text: 'Βιβλίο 2 (Συμπληρωματικό)',
+                icon: Icon(Icons.looks_two),
+              ),
             ],
           ),
         ),
-        body: StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('chapters')
-              .orderBy('number')
-              .snapshots(),
-          builder: (context, chaptersSnapshot) {
-            if (chaptersSnapshot.hasError) {
-              return Center(child: Text('Σφάλμα: ${chaptersSnapshot.error}'));
-            }
-            if (chaptersSnapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final allDocs = chaptersSnapshot.data?.docs ?? [];
-            return TabBarView(
-              children: [
-                _buildChapterList(allDocs, false),
-                _buildChapterList(allDocs, true),
-              ],
-            );
-          },
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: SafeArea(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('chapters')
+                  .orderBy('number')
+                  .snapshots(),
+              builder: (context, chaptersSnapshot) {
+                if (chaptersSnapshot.hasError) {
+                  return Center(
+                    child: Text(
+                      'Σφάλμα: ${chaptersSnapshot.error}',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  );
+                }
+                if (chaptersSnapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  );
+                }
+                final allDocs = chaptersSnapshot.data?.docs ?? [];
+                return TabBarView(
+                  children: [
+                    _buildChapterList(allDocs, false),
+                    _buildChapterList(allDocs, true),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
         floatingActionButton: FloatingActionButton.extended(
           backgroundColor: const Color(0xFF0284C7),

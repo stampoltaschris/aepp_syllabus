@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import '../constants.dart';
+import '../widgets/glass_container.dart';
 
 class PastExamsScreen extends StatefulWidget {
   const PastExamsScreen({super.key});
@@ -46,22 +47,40 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Προσθήκη Θεμάτων 📄\n$category ($year)'),
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Colors.white24, width: 1),
+        ),
+        title: Text(
+          'Προσθήκη Θεμάτων 📄\n$category ($year)',
+          style: const TextStyle(color: Colors.white, fontSize: 18),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
               'Εισάγετε το σύνδεσμο (URL) του PDF από το Google Drive:',
-              style: TextStyle(fontSize: 13, color: Colors.grey),
+              style: TextStyle(fontSize: 13, color: Colors.white70),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: linkController,
               autofocus: true,
-              decoration: const InputDecoration(
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
                 labelText: 'Link από Google Drive (PDF)',
+                labelStyle: const TextStyle(color: Colors.white70),
                 hintText: 'https://drive.google.com/file/d/...',
-                border: OutlineInputBorder(),
+                hintStyle: const TextStyle(color: Colors.white38),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Colors.white30),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFF38BDF8)),
+                ),
               ),
             ),
           ],
@@ -69,12 +88,15 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Ακύρωση'),
+            child:
+                const Text('Ακύρωση', style: TextStyle(color: Colors.white70)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF0284C7),
               foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () async {
               final String rawUrl = linkController.text.trim();
@@ -116,16 +138,27 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Διαγραφή PDF'),
-        content: Text('Θέλετε να διαγράψετε το PDF για $category ($year);'),
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Colors.white24, width: 1),
+        ),
+        title:
+            const Text('Διαγραφή PDF', style: TextStyle(color: Colors.white)),
+        content: Text(
+          'Θέλετε να διαγράψετε το PDF για $category ($year);',
+          style: const TextStyle(color: Colors.white70),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Ακύρωση'),
+            child:
+                const Text('Ακύρωση', style: TextStyle(color: Colors.white70)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Διαγραφή', style: TextStyle(color: Colors.red)),
+            child: const Text('Διαγραφή',
+                style: TextStyle(color: Colors.redAccent)),
           ),
         ],
       ),
@@ -148,7 +181,7 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Το PDF διαγράφηκε.'),
-            backgroundColor: Colors.red,
+            backgroundColor: Colors.redAccent,
           ),
         );
       }
@@ -158,6 +191,7 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(
           _pdfUrlToView != null
@@ -167,9 +201,11 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                   : _currentView == ExamViewMode.panelladikes
                       ? 'Πανελλήνιες Εξετάσεις 🏛️'
                       : 'Λοιπά Θέματα 📚',
-          style: const TextStyle(color: Colors.white, fontSize: 18),
+          style: const TextStyle(
+              color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         leading: _pdfUrlToView != null
             ? IconButton(
@@ -188,35 +224,48 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                   )
                 : null,
       ),
-      body: _pdfUrlToView != null
-          ? _buildPdfViewer()
-          : StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('past_exams')
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: SafeArea(
+          child: _pdfUrlToView != null
+              ? _buildPdfViewer()
+              : StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('past_exams')
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                          child:
+                              CircularProgressIndicator(color: Colors.white));
+                    }
 
-                // Χάρτης με τα διαθέσιμα έγγραφα: Key = "YEAR_CATEGORY"
-                final Map<String, Map<String, dynamic>> existingDocs = {};
-                if (snapshot.hasData) {
-                  for (var doc in snapshot.data!.docs) {
-                    existingDocs[doc.id] = doc.data() as Map<String, dynamic>;
-                  }
-                }
+                    final Map<String, Map<String, dynamic>> existingDocs = {};
+                    if (snapshot.hasData) {
+                      for (var doc in snapshot.data!.docs) {
+                        existingDocs[doc.id] =
+                            doc.data() as Map<String, dynamic>;
+                      }
+                    }
 
-                switch (_currentView) {
-                  case ExamViewMode.selection:
-                    return _buildSelectionMode();
-                  case ExamViewMode.panelladikes:
-                    return _buildPanelladikesGrid(existingDocs);
-                  case ExamViewMode.other:
-                    return _buildOtherGrid(existingDocs);
-                }
-              },
-            ),
+                    switch (_currentView) {
+                      case ExamViewMode.selection:
+                        return _buildSelectionMode();
+                      case ExamViewMode.panelladikes:
+                        return _buildPanelladikesGrid(existingDocs);
+                      case ExamViewMode.other:
+                        return _buildOtherGrid(existingDocs);
+                    }
+                  },
+                ),
+        ),
+      ),
     );
   }
 
@@ -233,7 +282,7 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 32),
@@ -244,19 +293,19 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                   title: 'Πανελλήνιες',
                   subtitle: 'Κανονικές & Επαναληπτικές',
                   icon: Icons.school,
-                  color: const Color(0xFF0284C7),
+                  accentColor: const Color(0xFF38BDF8),
                   onTap: () {
                     setState(() {
                       _currentView = ExamViewMode.panelladikes;
                     });
                   },
                 ),
-                const SizedBox(width: 24),
+                const SizedBox(width: 20),
                 _buildOptionCard(
                   title: 'Άλλα',
                   subtitle: 'ΟΕΦΕ, Στέκι, Θέματα',
                   icon: Icons.folder_special,
-                  color: const Color(0xFF0D9488),
+                  accentColor: const Color(0xFF2DD4BF),
                   onTap: () {
                     setState(() {
                       _currentView = ExamViewMode.other;
@@ -275,86 +324,86 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
     required String title,
     required String subtitle,
     required IconData icon,
-    required Color color,
+    required Color accentColor,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Ink(
-        width: 220,
-        height: 180,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.3), width: 2),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+    return GlassContainer(
+      blur: 15,
+      opacity: 0.12,
+      borderRadius: BorderRadius.circular(20),
+      child: SizedBox(
+        width: 170,
+        height: 170,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: accentColor.withOpacity(0.2),
+                    child: Icon(icon, size: 30, color: accentColor),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: accentColor,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 11, color: Colors.white70),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: 32,
-                backgroundColor: color.withOpacity(0.1),
-                child: Icon(icon, size: 36, color: color),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-            ],
           ),
         ),
       ),
     );
   }
 
-  // --- 2. ΠΡΟΒΟΛΗ ΠΑΝΕΛΛΗΝΙΕΣ (3 ΚΑΘΕΤΕΣ ΣΤΗΛΕΣ) ---
+  // --- 2. ΠΡΟΒΟΛΗ ΠΑΝΕΛΛΗΝΙΕΣ ---
   Widget _buildPanelladikesGrid(
       Map<String, Map<String, dynamic>> existingDocs) {
     return Column(
       children: [
-        // Επικεφαλίδες Στηλών
-        Container(
-          color: const Color(0xFFF1F5F9),
+        GlassContainer(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          opacity: 0.1,
           child: const Row(
             children: [
               Expanded(
                 flex: 2,
                 child: Text(
                   'Έτος',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: Colors.white),
                 ),
               ),
               Expanded(
                 flex: 4,
                 child: Center(
                   child: Text(
-                    'Κανονικές (Ημερήσια)',
+                    'Κανονικές',
                     style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
-                        color: Color(0xFF0284C7)),
+                        color: Color(0xFF38BDF8)),
                   ),
                 ),
               ),
@@ -366,20 +415,17 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                     style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
-                        color: Color(0xFF0D9488)),
+                        color: Color(0xFF2DD4BF)),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const Divider(height: 1),
-
-        // Λίστα Ετών
         Expanded(
-          child: ListView.separated(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             itemCount: availableYears.length,
-            separatorBuilder: (context, index) => const Divider(height: 1),
             itemBuilder: (context, index) {
               final year = availableYears[index];
               final normalDocId = '${year}_Ημερήσια';
@@ -388,22 +434,23 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
               final hasNormal = existingDocs.containsKey(normalDocId);
               final hasRepeat = existingDocs.containsKey(repeatDocId);
 
-              return Padding(
+              return GlassContainer(
+                margin: const EdgeInsets.only(bottom: 8),
                 padding:
-                    const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                    const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                opacity: 0.08,
                 child: Row(
                   children: [
-                    // Στήλη 1: Έτος
                     Expanded(
                       flex: 2,
                       child: Text(
                         '$year',
                         style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: Colors.white),
                       ),
                     ),
-
-                    // Στήλη 2: Κανονικές
                     Expanded(
                       flex: 4,
                       child: _buildStatusButton(
@@ -417,8 +464,6 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-
-                    // Στήλη 3: Επαναληπτικές
                     Expanded(
                       flex: 4,
                       child: _buildStatusButton(
@@ -445,31 +490,38 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
   Widget _buildOtherGrid(Map<String, Map<String, dynamic>> existingDocs) {
     return Column(
       children: [
-        // Dropdown επιλογής Κατηγορίας
-        Container(
+        GlassContainer(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           padding: const EdgeInsets.all(12),
-          color: const Color(0xFFF1F5F9),
+          opacity: 0.1,
           child: Row(
             children: [
               const Text('Κατηγορία:',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: Colors.white)),
               const SizedBox(width: 12),
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Colors.white.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey[300]!),
+                    border: Border.all(color: Colors.white24),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
+                      dropdownColor: const Color(0xFF1E293B),
                       value: _selectedOtherCategory,
                       isExpanded: true,
+                      style: const TextStyle(color: Colors.white),
                       items: _otherCategories
                           .map((cat) => DropdownMenuItem(
                                 value: cat,
-                                child: Text(cat),
+                                child: Text(cat,
+                                    style:
+                                        const TextStyle(color: Colors.white)),
                               ))
                           .toList(),
                       onChanged: (val) {
@@ -484,21 +536,20 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
             ],
           ),
         ),
-        const Divider(height: 1),
-
-        // Λίστα Ετών για την επιλεγμένη κατηγορία
         Expanded(
-          child: ListView.separated(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             itemCount: availableYears.length,
-            separatorBuilder: (context, index) => const Divider(height: 1),
             itemBuilder: (context, index) {
               final year = availableYears[index];
               final docId = '${year}_$_selectedOtherCategory';
               final hasDoc = existingDocs.containsKey(docId);
 
-              return Padding(
+              return GlassContainer(
+                margin: const EdgeInsets.only(bottom: 8),
                 padding:
-                    const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                    const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                opacity: 0.08,
                 child: Row(
                   children: [
                     Expanded(
@@ -506,7 +557,9 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
                       child: Text(
                         'Έτος $year',
                         style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: Colors.white),
                       ),
                     ),
                     Expanded(
@@ -529,7 +582,7 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
     );
   }
 
-  // --- WIDGET ΚΟΥΜΠΙΟΥ (ΠΡΑΣΙΝΟ ΑΝ ΥΠΑΡΧΕΙ / ΚΟΚΚΙΝΟ ΑΝ ΔΕΝ ΥΠΑΡΧΕΙ) ---
+  // --- WIDGET ΚΟΥΜΠΙΟΥ ---
   Widget _buildStatusButton({
     required bool exists,
     required int year,
@@ -543,17 +596,16 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
           Expanded(
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green.shade600,
+                backgroundColor: const Color(0xFF10B981),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                    borderRadius: BorderRadius.circular(8)),
               ),
-              icon: const Icon(Icons.picture_as_pdf, size: 18),
+              icon: const Icon(Icons.picture_as_pdf, size: 16),
               label: const Text(
-                'Προβολή PDF',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                'Προβολή',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
               onPressed: () {
                 setState(() {
@@ -564,7 +616,8 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+            icon: const Icon(Icons.delete_outline,
+                color: Colors.redAccent, size: 20),
             tooltip: 'Διαγραφή',
             onPressed: () => _deleteExamPdf(docId, year, category),
           ),
@@ -573,16 +626,14 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
     } else {
       return OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.red.shade700,
-          side: BorderSide(color: Colors.red.shade300),
+          foregroundColor: const Color(0xFFF87171),
+          side: BorderSide(color: Colors.redAccent.withOpacity(0.5)),
           padding: const EdgeInsets.symmetric(vertical: 10),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
-        icon: const Icon(Icons.add_link, size: 18),
+        icon: const Icon(Icons.add_link, size: 16),
         label: const Text(
-          'Προσθήκη αρχείου',
+          'Προσθήκη',
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
         onPressed: () => _showAddLinkDialog(year, category),
@@ -594,25 +645,26 @@ class _PastExamsScreenState extends State<PastExamsScreen> {
   Widget _buildPdfViewer() {
     return Column(
       children: [
-        Container(
-          color: Colors.red.shade50,
+        GlassContainer(
+          margin: const EdgeInsets.all(8),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          opacity: 0.15,
           child: Row(
             children: [
-              const Icon(Icons.picture_as_pdf, color: Colors.red),
+              const Icon(Icons.picture_as_pdf, color: Colors.redAccent),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _pdfTitleToView ?? '',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.redAccent,
+                    color: Colors.white,
                   ),
                 ),
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: Colors.white24,
                   foregroundColor: Colors.white,
                 ),
                 icon: const Icon(Icons.close, size: 16),
